@@ -32,10 +32,20 @@ func NewFaq(id, slug, description, tags string, createdAt, updatedAt time.Time) 
 		errs = append(errs, err)
 	}
 
+	validTags, err := types.NewTags(tags)
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	if len(errs) > 0 {
+		return Faq{}, errs
+	}
+
 	return Faq{
 		Id:          validId.Value(),
 		Slug:        validSlug.Value(),
 		Description: validDescription.Value(),
+		Tags:        validTags.Value(),
 		CreatedAt:   createdAt,
 		UpdatedAt:   updatedAt,
 	}, nil

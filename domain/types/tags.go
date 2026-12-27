@@ -39,7 +39,7 @@ func NewTags(value string) (Tags, error) {
 		cleanTags = append(cleanTags, tag)
 	}
 
-	return Tags{value: strings.Join(cleanTags, ", ")}, nil
+	return Tags{value: strings.Join(cleanTags, ",")}, nil
 }
 
 func (t Tags) Value() string {
