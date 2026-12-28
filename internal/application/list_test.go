@@ -9,13 +9,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestList_ItShouldCreateAResources(t *testing.T) {
-	repository := tests.NewMockSpyRepository()
+var listRepository = tests.NewMockSpyRepository()
+var listLogger = tests.NewStubLogger()
 
-	sut := application.NewListService(&repository)
+func TestList_ItShouldCreateAResources(t *testing.T) {
+	sut := application.NewListService(&listRepository, listLogger)
 	model, err := sut.Do()
 
 	assert.Nil(t, err)
 	assert.IsType(t, []models.Faq{}, model)
-	assert.True(t, repository.ListHaveBeenCalled())
+	assert.True(t, listRepository.ListHaveBeenCalled())
 }

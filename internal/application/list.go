@@ -7,11 +7,13 @@ import (
 
 type ListService struct {
 	repository contracts.Persistence
+	logger     contracts.Logger
 }
 
-func NewListService(repository contracts.Persistence) ListService {
+func NewListService(repository contracts.Persistence, logger contracts.Logger) ListService {
 	return ListService{
 		repository: repository,
+		logger:     logger,
 	}
 }
 

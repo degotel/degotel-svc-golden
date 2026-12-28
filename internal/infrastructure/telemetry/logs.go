@@ -7,14 +7,15 @@ import (
 	"os"
 	"strings"
 	"time"
-	"vectorako-svc-golden/internal/domain/contracts"
 
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+
+	"vectorako-svc-golden/internal/domain/contracts"
 )
 
 type SlogAdapter struct {
@@ -52,9 +53,8 @@ func InitLogger(ctx context.Context, serviceName string) (contracts.Logger, func
 
 	res, err := resource.Merge(
 		resource.Default(),
-		resource.NewWithAttributes(
-			semconv.SchemaURL,
-			semconv.ServiceName(serviceName),
+		resource.NewSchemaless(
+			attribute.String("service.name", serviceName),
 		),
 	)
 	if err != nil {

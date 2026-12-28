@@ -9,22 +9,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestDelete_ItShouldCreateAResourceOnValidValues(t *testing.T) {
-	repository := tests.NewMockSpyRepository()
+var deleteRepository = tests.NewMockSpyRepository()
+var deleteLogger = tests.NewStubLogger()
 
-	sut := application.NewDeleteService(&repository)
+func TestDelete_ItShouldCreateAResourceOnValidValues(t *testing.T) {
+	sut := application.NewDeleteService(&deleteRepository, deleteLogger)
 	err := sut.Do(tests.ValidId)
 
 	assert.Nil(t, err)
-	assert.True(t, repository.DeleteHaveBeenCalled())
+	assert.True(t, deleteRepository.DeleteHaveBeenCalled())
 }
 
 func TestDelete_ItShouldResultAnErrorOnInvalidId(t *testing.T) {
-	repository := tests.NewMockSpyRepository()
-
-	sut := application.NewDeleteService(&repository)
+	sut := application.NewDeleteService(&deleteRepository, deleteLogger)
 	err := sut.Do(tests.NotValidId)
 
 	assert.ErrorContains(t, err, types.ErrInvalidId.Error())
-	assert.False(t, repository.DeleteHaveBeenCalled())
+	assert.False(t, deleteRepository.DeleteHaveBeenCalled())
 }

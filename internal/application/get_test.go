@@ -10,24 +10,23 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestGet_ItShouldCreateAResourceOnValidValues(t *testing.T) {
-	repository := tests.NewMockSpyRepository()
+var getRepository = tests.NewMockSpyRepository()
+var getLogger = tests.NewStubLogger()
 
-	sut := application.NewGetService(&repository)
+func TestGet_ItShouldCreateAResourceOnValidValues(t *testing.T) {
+	sut := application.NewGetService(&getRepository, getLogger)
 	model, err := sut.Do(tests.ValidId)
 
 	assert.Nil(t, err)
 	assert.IsType(t, models.Faq{}, model)
-	assert.True(t, repository.GetHaveBeenCalled())
+	assert.True(t, getRepository.GetHaveBeenCalled())
 }
 
 func TestGet_ItShouldResultAnErrorOnInvalidId(t *testing.T) {
-	repository := tests.NewMockSpyRepository()
-
-	sut := application.NewGetService(&repository)
+	sut := application.NewGetService(&getRepository, getLogger)
 	model, err := sut.Do(tests.NotValidId)
 
 	assert.Empty(t, model)
 	assert.ErrorContains(t, err, types.ErrInvalidId.Error())
-	assert.False(t, repository.GetHaveBeenCalled())
+	assert.False(t, getRepository.GetHaveBeenCalled())
 }

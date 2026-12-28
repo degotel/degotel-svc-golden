@@ -10,11 +10,13 @@ import (
 
 type CreateService struct {
 	repository contracts.Persistence
+	logger     contracts.Logger
 }
 
-func NewCreateService(repository contracts.Persistence) CreateService {
+func NewCreateService(repository contracts.Persistence, logger contracts.Logger) CreateService {
 	return CreateService{
 		repository: repository,
+		logger:     logger,
 	}
 }
 

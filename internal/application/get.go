@@ -8,11 +8,13 @@ import (
 
 type GetService struct {
 	repository contracts.Persistence
+	logger     contracts.Logger
 }
 
-func NewGetService(repository contracts.Persistence) GetService {
+func NewGetService(repository contracts.Persistence, logger contracts.Logger) GetService {
 	return GetService{
 		repository: repository,
+		logger:     logger,
 	}
 }
 

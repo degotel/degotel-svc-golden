@@ -18,11 +18,13 @@ start-http:
 	DATABASE_NAME=vectorako_svc_golden \
 	DATABASE_COLLECTION=faqs \
 	SERVER_ADDRESS=:3000 \
+	OTEL_EXPORTER_OTLP_ENDPOINT=127.0.0.1:4317 \
 	go run cmd/http/main.go
 
 start-grpc:
 	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
 	DATABASE_NAME=vectorako_svc_golden \
 	DATABASE_COLLECTION=faqs \
-	SERVER_ADDRESS=:3000 \
+	SERVER_ADDRESS=:3000  \
+	OTEL_EXPORTER_OTLP_ENDPOINT=127.0.0.1:4317 \
 	go run cmd/grpc/main.go
