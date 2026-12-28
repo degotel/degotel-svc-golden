@@ -9,6 +9,7 @@ type MockSpyRepository struct {
 	createCalled bool
 	updateCalled bool
 	deleteCalled bool
+	getCalled    bool
 }
 
 func NewMockSpyRepository() MockSpyRepository {
@@ -16,6 +17,7 @@ func NewMockSpyRepository() MockSpyRepository {
 		createCalled: false,
 		updateCalled: false,
 		deleteCalled: false,
+		getCalled:    false,
 	}
 }
 
@@ -38,11 +40,21 @@ func (r *MockSpyRepository) Delete(id types.Id) error {
 }
 
 func (r *MockSpyRepository) Get(id types.Id) (models.Faq, error) {
+	r.getCalled = true
+
 	return models.Faq{}, nil
 }
 
 func (r *MockSpyRepository) List() ([]models.Faq, error) {
 	return nil, nil
+}
+
+func (r *MockSpyRepository) GetHaveBeenCalled() bool {
+	result := r.getCalled
+
+	r.getCalled = false
+
+	return result
 }
 
 func (r *MockSpyRepository) DeleteHaveBeenCalled() bool {
