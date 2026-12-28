@@ -19,6 +19,16 @@ func TestCreate_ItShouldCreateAResourceOnValidValues(t *testing.T) {
 	assert.True(t, repository.CreateHaveBeenCalled())
 }
 
+func TestCreate_ItShouldResultAnErrorOnInvalidId(t *testing.T) {
+	repository := tests.NewMockSpyRepository()
+
+	sut := services.NewCreateService(&repository)
+	err := sut.Do(tests.NotValidId, tests.ValidSlug, tests.ValidDescription, tests.ValidTags)
+
+	assert.ErrorContains(t, err, types.ErrInvalidId.Error())
+	assert.False(t, repository.CreateHaveBeenCalled())
+}
+
 func TestCreate_ItShouldResultAnErrorOnInvalidSlug(t *testing.T) {
 	repository := tests.NewMockSpyRepository()
 

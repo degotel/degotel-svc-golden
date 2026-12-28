@@ -6,20 +6,26 @@ import (
 )
 
 type MockSpyRepository struct {
-	createdCalled bool
+	createCalled bool
+	updateCalled bool
 }
 
 func NewMockSpyRepository() MockSpyRepository {
-	return MockSpyRepository{}
+	return MockSpyRepository{
+		createCalled: false,
+		updateCalled: false,
+	}
 }
 
 func (r *MockSpyRepository) Create(model models.Faq) error {
-	r.createdCalled = true
+	r.createCalled = true
 
 	return nil
 }
 
 func (r *MockSpyRepository) Update(model models.Faq) error {
+	r.updateCalled = true
+
 	return nil
 }
 
@@ -36,9 +42,17 @@ func (r *MockSpyRepository) List() ([]models.Faq, error) {
 }
 
 func (r *MockSpyRepository) CreateHaveBeenCalled() bool {
-	result := r.createdCalled
+	result := r.createCalled
 
-	r.createdCalled = false
+	r.createCalled = false
+
+	return result
+}
+
+func (r *MockSpyRepository) UpdateHaveBeenCalled() bool {
+	result := r.updateCalled
+
+	r.updateCalled = false
 
 	return result
 }
