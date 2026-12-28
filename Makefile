@@ -28,3 +28,12 @@ start-grpc:
 	SERVER_ADDRESS=:3000  \
 	OTEL_EXPORTER_OTLP_ENDPOINT=127.0.0.1:4317 \
 	go run cmd/grpc/main.go
+
+local-forward-collector:
+	kubectl -n observability port-forward svc/otel-collector 4317:4317
+local-forward-loki:
+	kubectl -n observability port-forward svc/loki 3100:3100
+local-logs-collector:
+	kubectl -n observability logs -l app=otel-collector -f
+local-forward-grafana:
+	kubectl -n observability port-forward svc/grafana 3001:80
