@@ -25,7 +25,7 @@ func (s CreateService) Do(id, slug, description, tags string) error {
 		for _, err := range errs {
 			errStrings = append(errStrings, err.Error())
 		}
-		return errors.New(strings.Join(errStrings, ", "))
+		return errors.New(strings.Join(errStrings, ","))
 	}
 
 	err := s.repository.Create(model)
