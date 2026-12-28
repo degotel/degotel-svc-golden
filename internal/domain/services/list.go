@@ -1,8 +1,8 @@
 package services
 
 import (
-	"vectorako-svc-golden/domain/contracts"
-	"vectorako-svc-golden/domain/models"
+	"vectorako-svc-golden/internal/domain/contracts"
+	"vectorako-svc-golden/internal/domain/models"
 )
 
 type ListService struct {

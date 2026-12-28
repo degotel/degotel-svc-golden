@@ -2,7 +2,7 @@ package types
 
 import (
 	"errors"
-	"vectorako-svc-golden/domain/helpers"
+	"vectorako-svc-golden/internal/domain/helpers"
 )
 
 var ErrInvalidUserId error = errors.New("user id must be an uuid v4 string")

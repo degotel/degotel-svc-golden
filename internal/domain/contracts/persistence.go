@@ -1,8 +1,8 @@
 package contracts
 
 import (
-	"vectorako-svc-golden/domain/models"
-	"vectorako-svc-golden/domain/types"
+	"vectorako-svc-golden/internal/domain/models"
+	"vectorako-svc-golden/internal/domain/types"
 )
 
 type Persistence interface {
