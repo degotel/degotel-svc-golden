@@ -15,7 +15,7 @@ jobs:
 
     services:
       mongo:
-        image: mongo:7
+        image: mongo:8
         env:
           MONGO_INITDB_ROOT_USERNAME: vectorako_svc_golden
           MONGO_INITDB_ROOT_PASSWORD: vectorako_svc_golden
