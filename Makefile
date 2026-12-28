@@ -37,3 +37,5 @@ local-logs-collector:
 	kubectl -n observability logs -l app=otel-collector -f
 local-forward-grafana:
 	kubectl -n observability port-forward svc/grafana 3001:3000
+local-forward-prometheus:
+	kubectl -n observability port-forward svc/prometheus 9090:9090
