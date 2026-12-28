@@ -27,6 +27,15 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	repo, shutdownRepo := initializeRepository(ctx)
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownRepo(shutdownCtx); err != nil {
+			log.Printf("shutdown mongo persistence: %v", err)
+		}
+	}()
+
 	logger, shutdownLogs := initializeLogger(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -36,12 +45,12 @@ func main() {
 		}
 	}()
 
-	repo, shutdownRepo := initializeRepository(ctx)
+	metrics, shutdownMetrics := initializeMetrics(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if err := shutdownRepo(shutdownCtx); err != nil {
-			log.Printf("shutdown mongo persistence: %v", err)
+		if err := shutdownMetrics(shutdownCtx); err != nil {
+			logger.ErrorContext(context.Background(), "shutdown metrics failed", "error", err)
 		}
 	}()
 
@@ -62,9 +71,11 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/faqs/{id}", handleUpdate(updateSvc, getSvc))
 	mux.HandleFunc("DELETE /api/v1/faqs/{id}", handleDelete(deleteSvc))
 
+	handler := recordHTTPMetrics(mux, metrics)
+
 	srv := &http.Server{
 		Addr:              serverAddress,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -91,6 +102,51 @@ func main() {
 			log.Fatalf("http server error: %v", err)
 		}
 	}
+}
+
+func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
+	}
+
+	metrics, err := telemetry.InitMetrics(ctx, "vectorako-svc-golden")
+	if err != nil {
+		log.Fatalf("init telemetry metrics: %v", err)
+	}
+
+	return metrics, metrics.Shutdown
+}
+
+type statusResponseWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (rw *statusResponseWriter) WriteHeader(code int) {
+	rw.status = code
+	rw.ResponseWriter.WriteHeader(code)
+}
+
+func recordHTTPMetrics(next http.Handler, metrics contracts.Metrics) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rw := &statusResponseWriter{ResponseWriter: w, status: http.StatusOK}
+
+		next.ServeHTTP(rw, r)
+
+		route := r.Pattern
+		if route == "" {
+			route = "unmatched"
+		}
+
+		statusLabel := "ok"
+		if rw.status >= http.StatusInternalServerError {
+			statusLabel = "error"
+		}
+
+		durationMs := float64(time.Since(start)) / float64(time.Millisecond)
+		metrics.RecordRequest(r.Context(), "http", r.Method+" "+route, statusLabel, durationMs)
+	})
 }
 
 func initializeLogger(ctx context.Context) (contracts.Logger, func(context.Context) error) {

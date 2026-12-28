@@ -11,6 +11,8 @@ import (
 	"time"
 
 	grpcgo "google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"vectorako-svc-golden/internal/application"
 	"vectorako-svc-golden/internal/domain/contracts"
@@ -28,6 +30,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	// 1. Persistencia (se cierra último)
+	repo, shutdownRepo := initializeRepository(ctx)
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownRepo(shutdownCtx); err != nil {
+			log.Printf("shutdown mongo persistence: %v", err)
+		}
+	}()
+
+	// 2. Logs OTel (se cierra penúltimo)
 	logger, shutdownLogs := initializeLogger(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -37,12 +50,13 @@ func main() {
 		}
 	}()
 
-	repo, shutdownRepo := initializeRepository(ctx)
+	// 3. Métricas OTel (se cierra primero en LIFO)
+	metrics, shutdownMetrics := initializeMetrics(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if err := shutdownRepo(shutdownCtx); err != nil {
-			log.Printf("shutdown mongo persistence: %v", err)
+		if err := shutdownMetrics(shutdownCtx); err != nil {
+			logger.ErrorContext(context.Background(), "shutdown metrics failed", "error", err)
 		}
 	}()
 
@@ -57,7 +71,9 @@ func main() {
 		log.Fatalf("listen on %s: %v", serverAddress, err)
 	}
 
-	server := grpcgo.NewServer()
+	server := grpcgo.NewServer(
+		grpcgo.UnaryInterceptor(recordGRPCMetrics(metrics)),
+	)
 	infrastructuregrpc.RegisterFaqServiceServer(server, infrastructuregrpc.NewServer(
 		createService,
 		updateService,
@@ -85,6 +101,40 @@ func main() {
 			log.Fatalf("grpc server error: %v", err)
 		}
 	}
+}
+
+func recordGRPCMetrics(metrics contracts.Metrics) grpcgo.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req any,
+		info *grpcgo.UnaryServerInfo,
+		handler grpcgo.UnaryHandler,
+	) (any, error) {
+		start := time.Now()
+		resp, err := handler(ctx, req)
+
+		statusLabel := "ok"
+		if err != nil && status.Code(err) != codes.OK {
+			statusLabel = "error"
+		}
+
+		durationMs := float64(time.Since(start)) / float64(time.Millisecond)
+		metrics.RecordRequest(ctx, "grpc", info.FullMethod, statusLabel, durationMs)
+		return resp, err
+	}
+}
+
+func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
+	}
+
+	metrics, err := telemetry.InitMetrics(ctx, "vectorako-svc-golden")
+	if err != nil {
+		log.Fatalf("init telemetry metrics: %v", err)
+	}
+
+	return metrics, metrics.Shutdown
 }
 
 func initializeLogger(ctx context.Context) (contracts.Logger, func(context.Context) error) {
