@@ -11,6 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	oteltrace "go.opentelemetry.io/otel/trace"
+
 	"vectorako-svc-golden/internal/application"
 	"vectorako-svc-golden/internal/domain/contracts"
 	"vectorako-svc-golden/internal/domain/models"
@@ -54,6 +59,15 @@ func main() {
 		}
 	}()
 
+	tracer, shutdownTracer := initializeTracer(ctx)
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownTracer(shutdownCtx); err != nil {
+			logger.ErrorContext(context.Background(), "shutdown tracer failed", "error", err)
+		}
+	}()
+
 	createSvc := application.NewCreateService(repo, logger)
 	updateSvc := application.NewUpdateService(repo, logger)
 	deleteSvc := application.NewDeleteService(repo, logger)
@@ -71,7 +85,7 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/faqs/{id}", handleUpdate(updateSvc, getSvc))
 	mux.HandleFunc("DELETE /api/v1/faqs/{id}", handleDelete(deleteSvc))
 
-	handler := recordHTTPMetrics(mux, metrics)
+	handler := traceHTTP(recordHTTPMetrics(mux, metrics), tracer)
 
 	srv := &http.Server{
 		Addr:              serverAddress,
@@ -102,6 +116,37 @@ func main() {
 			log.Fatalf("http server error: %v", err)
 		}
 	}
+}
+
+func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Context) error) {
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
+	}
+
+	tracer, err := telemetry.InitTracer(ctx, "vectorako-svc-golden")
+	if err != nil {
+		log.Fatalf("init telemetry tracer: %v", err)
+	}
+
+	return tracer, tracer.Shutdown
+}
+
+func traceHTTP(next http.Handler, tracer contracts.Tracer) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+		operation := r.Method + " " + r.URL.Path
+		ctx, span := tracer.Start(ctx, operation)
+		defer span.End()
+
+		rw := &statusResponseWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rw, r.WithContext(ctx))
+
+		if rw.status >= http.StatusInternalServerError {
+			if otelSpan := oteltrace.SpanFromContext(ctx); otelSpan.SpanContext().IsValid() {
+				otelSpan.SetStatus(codes.Error, http.StatusText(rw.status))
+			}
+		}
+	})
 }
 
 func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {

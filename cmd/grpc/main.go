@@ -10,8 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	otelcodes "go.opentelemetry.io/otel/codes"
+	oteltrace "go.opentelemetry.io/otel/trace"
 	grpcgo "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	"vectorako-svc-golden/internal/application"
@@ -57,6 +61,15 @@ func main() {
 		}
 	}()
 
+	tracer, shutdownTracer := initializeTracer(ctx)
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := shutdownTracer(shutdownCtx); err != nil {
+			logger.ErrorContext(context.Background(), "shutdown tracer failed", "error", err)
+		}
+	}()
+
 	createService := application.NewCreateService(repo, logger)
 	updateService := application.NewUpdateService(repo, logger)
 	deleteService := application.NewDeleteService(repo, logger)
@@ -69,7 +82,10 @@ func main() {
 	}
 
 	server := grpcgo.NewServer(
-		grpcgo.UnaryInterceptor(recordGRPCMetrics(metrics)),
+		grpcgo.ChainUnaryInterceptor(
+			traceGRPC(tracer),
+			recordGRPCMetrics(metrics),
+		),
 	)
 	infrastructuregrpc.RegisterFaqServiceServer(server, infrastructuregrpc.NewServer(
 		createService,
@@ -100,6 +116,54 @@ func main() {
 	}
 }
 
+type metadataCarrier metadata.MD
+
+func (mc metadataCarrier) Get(key string) string {
+	vals := metadata.MD(mc).Get(key)
+	if len(vals) == 0 {
+		return ""
+	}
+	return vals[0]
+}
+
+func (mc metadataCarrier) Set(key, val string) {
+	metadata.MD(mc).Set(key, val)
+}
+
+func (mc metadataCarrier) Keys() []string {
+	keys := make([]string, 0, len(mc))
+	for k := range mc {
+		keys = append(keys, k)
+	}
+	return keys
+}
+
+func traceGRPC(tracer contracts.Tracer) grpcgo.UnaryServerInterceptor {
+	return func(
+		ctx context.Context,
+		req any,
+		info *grpcgo.UnaryServerInfo,
+		handler grpcgo.UnaryHandler,
+	) (any, error) {
+		if md, ok := metadata.FromIncomingContext(ctx); ok {
+			ctx = otel.GetTextMapPropagator().Extract(ctx, metadataCarrier(md))
+		}
+
+		ctx, span := tracer.Start(ctx, info.FullMethod)
+		defer span.End()
+
+		resp, err := handler(ctx, req)
+		if err != nil && status.Code(err) != codes.OK {
+			span.RecordError(err)
+			if otelSpan := oteltrace.SpanFromContext(ctx); otelSpan.SpanContext().IsValid() {
+				otelSpan.SetStatus(otelcodes.Error, err.Error())
+			}
+		}
+
+		return resp, err
+	}
+}
+
 func recordGRPCMetrics(metrics contracts.Metrics) grpcgo.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -119,6 +183,19 @@ func recordGRPCMetrics(metrics contracts.Metrics) grpcgo.UnaryServerInterceptor 
 		metrics.RecordRequest(ctx, "grpc", info.FullMethod, statusLabel, durationMs)
 		return resp, err
 	}
+}
+
+func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Context) error) {
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
+	}
+
+	tracer, err := telemetry.InitTracer(ctx, "vectorako-svc-golden")
+	if err != nil {
+		log.Fatalf("init telemetry tracer: %v", err)
+	}
+
+	return tracer, tracer.Shutdown
 }
 
 func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {
