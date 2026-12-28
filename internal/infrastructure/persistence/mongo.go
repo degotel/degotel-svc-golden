@@ -23,14 +23,14 @@ var (
 	ErrNotFound = errors.New("faq not found")
 )
 
-type Persistence struct {
+type MongoRepository struct {
 	client     *mongo.Client
 	database   *mongo.Database
 	collection *mongo.Collection
 	timeout    time.Duration
 }
 
-var _ contracts.Persistence = (*Persistence)(nil)
+var _ contracts.Persistence = (*MongoRepository)(nil)
 
 type Config struct {
 	URI        string
@@ -39,7 +39,7 @@ type Config struct {
 	Timeout    time.Duration
 }
 
-func NewPersistence(ctx context.Context, cfg Config) (*Persistence, error) {
+func NewMongoRepository(ctx context.Context, cfg Config) (*MongoRepository, error) {
 	if cfg.URI == "" {
 		return nil, fmt.Errorf("mongo uri is required")
 	}
@@ -77,7 +77,7 @@ func NewPersistence(ctx context.Context, cfg Config) (*Persistence, error) {
 	db := client.Database(cfg.Database)
 	col := db.Collection(colName)
 
-	return &Persistence{
+	return &MongoRepository{
 		client:     client,
 		database:   db,
 		collection: col,
@@ -85,7 +85,7 @@ func NewPersistence(ctx context.Context, cfg Config) (*Persistence, error) {
 	}, nil
 }
 
-func (p *Persistence) Close(ctx context.Context) error {
+func (p *MongoRepository) Close(ctx context.Context) error {
 	if p.client == nil {
 		return nil
 	}
@@ -123,7 +123,7 @@ func toModel(doc faqDocument) models.Faq {
 	}
 }
 
-func (p *Persistence) Create(model models.Faq) error {
+func (p *MongoRepository) Create(model models.Faq) error {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 
@@ -134,7 +134,7 @@ func (p *Persistence) Create(model models.Faq) error {
 	return nil
 }
 
-func (p *Persistence) Update(model models.Faq) error {
+func (p *MongoRepository) Update(model models.Faq) error {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 
@@ -158,7 +158,7 @@ func (p *Persistence) Update(model models.Faq) error {
 	return nil
 }
 
-func (p *Persistence) Delete(id types.Id) error {
+func (p *MongoRepository) Delete(id types.Id) error {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 
@@ -173,7 +173,7 @@ func (p *Persistence) Delete(id types.Id) error {
 	return nil
 }
 
-func (p *Persistence) Get(id types.Id) (models.Faq, error) {
+func (p *MongoRepository) Get(id types.Id) (models.Faq, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 
@@ -190,7 +190,7 @@ func (p *Persistence) Get(id types.Id) (models.Faq, error) {
 	return toModel(doc), nil
 }
 
-func (p *Persistence) List() ([]models.Faq, error) {
+func (p *MongoRepository) List() ([]models.Faq, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 

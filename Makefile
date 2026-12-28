@@ -1,4 +1,7 @@
 test:
+	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
+	DATABASE_NAME=vectorako_svc_golden \
+	DATABASE_COLLECTION=faqs \
 	go test -v --count=1 ./...
 
 proto:

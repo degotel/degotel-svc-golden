@@ -40,7 +40,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	repo, err := persistence.NewPersistence(ctx, persistence.Config{
+	repo, err := persistence.NewMongoRepository(ctx, persistence.Config{
 		URI:        databaseDSN,
 		Database:   databaseName,
 		Collection: databaseCollection,

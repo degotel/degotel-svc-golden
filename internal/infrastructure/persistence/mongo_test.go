@@ -3,6 +3,7 @@ package persistence_test
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"testing"
 	"time"
@@ -15,18 +16,26 @@ import (
 )
 
 func TestPersistenceCRUD(t *testing.T) {
-	uri := os.Getenv("MONGODB_URI")
-	if uri == "" {
-		uri = "mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden"
+	databaseDSN := os.Getenv("DATABASE_DSN")
+	if databaseDSN == "" {
+		log.Fatal("DATABASE_DSN is required for tests")
+	}
+	databaseName := os.Getenv("DATABASE_NAME")
+	if databaseName == "" {
+		log.Fatal("DATABASE_NAME is required for tests")
+	}
+	databaseCollection := os.Getenv("DATABASE_COLLECTION")
+	if databaseCollection == "" {
+		log.Fatal("DATABASE_COLLECTION is required for tests")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	repo, err := persistence.NewPersistence(ctx, persistence.Config{
-		URI:        uri,
-		Database:   "vectorako_svc_golden",
-		Collection: "faqs",
+	repo, err := persistence.NewMongoRepository(ctx, persistence.Config{
+		URI:        databaseDSN,
+		Database:   databaseName,
+		Collection: databaseCollection,
 		Timeout:    5 * time.Second,
 	})
 	if err != nil {
