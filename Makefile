@@ -36,4 +36,4 @@ local-forward-loki:
 local-logs-collector:
 	kubectl -n observability logs -l app=otel-collector -f
 local-forward-grafana:
-	kubectl -n observability port-forward svc/grafana 3001:80
+	kubectl -n observability port-forward svc/grafana 3001:3000
