@@ -30,7 +30,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// 1. Persistencia (se cierra último)
 	repo, shutdownRepo := initializeRepository(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -40,7 +39,6 @@ func main() {
 		}
 	}()
 
-	// 2. Logs OTel (se cierra penúltimo)
 	logger, shutdownLogs := initializeLogger(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -50,7 +48,6 @@ func main() {
 		}
 	}()
 
-	// 3. Métricas OTel (se cierra primero en LIFO)
 	metrics, shutdownMetrics := initializeMetrics(ctx)
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
