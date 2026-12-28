@@ -1,0 +1,220 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"vectorako-svc-golden/internal/domain/models"
+	"vectorako-svc-golden/internal/domain/services"
+	"vectorako-svc-golden/internal/infrastructure/persistence"
+)
+
+func main() {
+	serverAddress := os.Getenv("SERVER_ADDRESS")
+	if serverAddress == "" {
+		log.Fatal("SERVER_ADDRESS is required")
+	}
+
+	databaseDSN := os.Getenv("DATABASE_DSN")
+	if databaseDSN == "" {
+		log.Fatal("DATABASE_DSN is required")
+	}
+
+	databaseName := os.Getenv("DATABASE_NAME")
+	if databaseName == "" {
+		log.Fatal("DATABASE_NAME is required")
+	}
+
+	databaseCollection := os.Getenv("DATABASE_COLLECTION")
+	if databaseCollection == "" {
+		log.Fatal("DATABASE_COLLECTION is required")
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	repo, err := persistence.NewPersistence(ctx, persistence.Config{
+		URI:        databaseDSN,
+		Database:   databaseName,
+		Collection: databaseCollection,
+		Timeout:    5 * time.Second,
+	})
+	if err != nil {
+		log.Fatalf("init mongo persistence: %v", err)
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = repo.Close(shutdownCtx)
+	}()
+
+	createSvc := services.NewCreateService(repo)
+	updateSvc := services.NewUpdateService(repo)
+	deleteSvc := services.NewDeleteService(repo)
+	getSvc := services.NewGetService(repo)
+	listSvc := services.NewListService(repo)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/faqs/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+	mux.HandleFunc("POST /api/v1/faqs", handleCreate(createSvc))
+	mux.HandleFunc("GET /api/v1/faqs", handleList(listSvc))
+	mux.HandleFunc("GET /api/v1/faqs/{id}", handleGet(getSvc))
+	mux.HandleFunc("PUT /api/v1/faqs/{id}", handleUpdate(updateSvc, getSvc))
+	mux.HandleFunc("DELETE /api/v1/faqs/{id}", handleDelete(deleteSvc))
+
+	srv := &http.Server{
+		Addr:              serverAddress,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Printf("http server listening on %s", serverAddress)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shutdownCtx)
+	case err := <-errCh:
+		if err != nil {
+			log.Fatalf("http server error: %v", err)
+		}
+	}
+}
+
+type faqPayload struct {
+	Id          string    `json:"id,omitempty"`
+	Slug        string    `json:"slug"`
+	Description string    `json:"description"`
+	Tags        string    `json:"tags"`
+	CreatedAt   time.Time `json:"created_at,omitempty"`
+	UpdatedAt   time.Time `json:"updated_at,omitempty"`
+}
+
+func fromModel(m models.Faq) faqPayload {
+	return faqPayload{
+		Id:          m.Id,
+		Slug:        m.Slug,
+		Description: m.Description,
+		Tags:        m.Tags,
+		CreatedAt:   m.CreatedAt,
+		UpdatedAt:   m.UpdatedAt,
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeErr(w http.ResponseWriter, err error) {
+	if errors.Is(err, persistence.ErrNotFound) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+}
+
+func handleCreate(svc services.CreateService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req faqPayload
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json body"})
+			return
+		}
+		if err := svc.Do(req.Id, req.Slug, req.Description, req.Tags); err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]string{"id": req.Id})
+	}
+}
+
+func handleGet(svc services.GetService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if id == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
+			return
+		}
+		faq, err := svc.Do(id)
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, fromModel(faq))
+	}
+}
+
+func handleList(svc services.ListService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		items, err := svc.Do()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+		out := make([]faqPayload, 0, len(items))
+		for _, item := range items {
+			out = append(out, fromModel(item))
+		}
+		writeJSON(w, http.StatusOK, out)
+	}
+}
+
+func handleUpdate(updateSvc services.UpdateService, getSvc services.GetService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if id == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
+			return
+		}
+		var req faqPayload
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json body"})
+			return
+		}
+		if err := updateSvc.Do(id, req.Slug, req.Description, req.Tags); err != nil {
+			writeErr(w, err)
+			return
+		}
+		faq, err := getSvc.Do(id)
+		if err != nil {
+			writeJSON(w, http.StatusOK, map[string]string{"id": id})
+			return
+		}
+		writeJSON(w, http.StatusOK, fromModel(faq))
+	}
+}
+
+func handleDelete(svc services.DeleteService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if id == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
+			return
+		}
+		if err := svc.Do(id); err != nil {
+			writeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

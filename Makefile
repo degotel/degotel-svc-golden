@@ -1,5 +1,6 @@
 test:
 	go test -v --count=1 ./...
+
 proto:
 	protoc \
 	-I internal/infrastructure/proto \
@@ -8,3 +9,10 @@ proto:
 	--go-grpc_out=internal/infrastructure/grpc \
 	--go-grpc_opt=paths=source_relative \
 	internal/infrastructure/proto/model.proto
+
+start:
+	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
+	DATABASE_NAME=vectorako_svc_golden \
+	DATABASE_COLLECTION=faqs \
+	SERVER_ADDRESS=:3000 \
+	go run cmd/http/main.go
