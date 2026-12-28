@@ -10,9 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-
+	"vectorako-svc-golden/internal/application"
 	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/services"
 	"vectorako-svc-golden/internal/infrastructure/persistence"
 )
 
@@ -55,11 +54,11 @@ func main() {
 		_ = repo.Close(shutdownCtx)
 	}()
 
-	createSvc := services.NewCreateService(repo)
-	updateSvc := services.NewUpdateService(repo)
-	deleteSvc := services.NewDeleteService(repo)
-	getSvc := services.NewGetService(repo)
-	listSvc := services.NewListService(repo)
+	createSvc := application.NewCreateService(repo)
+	updateSvc := application.NewUpdateService(repo)
+	deleteSvc := application.NewDeleteService(repo)
+	getSvc := application.NewGetService(repo)
+	listSvc := application.NewListService(repo)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/faqs/healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -133,7 +132,7 @@ func writeErr(w http.ResponseWriter, err error) {
 	writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 }
 
-func handleCreate(svc services.CreateService) http.HandlerFunc {
+func handleCreate(svc application.CreateService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req faqPayload
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -148,7 +147,7 @@ func handleCreate(svc services.CreateService) http.HandlerFunc {
 	}
 }
 
-func handleGet(svc services.GetService) http.HandlerFunc {
+func handleGet(svc application.GetService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
@@ -164,7 +163,7 @@ func handleGet(svc services.GetService) http.HandlerFunc {
 	}
 }
 
-func handleList(svc services.ListService) http.HandlerFunc {
+func handleList(svc application.ListService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		items, err := svc.Do()
 		if err != nil {
@@ -179,7 +178,7 @@ func handleList(svc services.ListService) http.HandlerFunc {
 	}
 }
 
-func handleUpdate(updateSvc services.UpdateService, getSvc services.GetService) http.HandlerFunc {
+func handleUpdate(updateSvc application.UpdateService, getSvc application.GetService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {
@@ -204,7 +203,7 @@ func handleUpdate(updateSvc services.UpdateService, getSvc services.GetService) 
 	}
 }
 
-func handleDelete(svc services.DeleteService) http.HandlerFunc {
+func handleDelete(svc application.DeleteService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		if id == "" {

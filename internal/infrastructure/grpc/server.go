@@ -8,27 +8,27 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"vectorako-svc-golden/internal/application"
 	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/services"
 	"vectorako-svc-golden/internal/infrastructure/persistence"
 )
 
 type Server struct {
 	UnimplementedFaqServiceServer
 
-	createService services.CreateService
-	updateService services.UpdateService
-	deleteService services.DeleteService
-	getService    services.GetService
-	listService   services.ListService
+	createService application.CreateService
+	updateService application.UpdateService
+	deleteService application.DeleteService
+	getService    application.GetService
+	listService   application.ListService
 }
 
 func NewServer(
-	createService services.CreateService,
-	updateService services.UpdateService,
-	deleteService services.DeleteService,
-	getService services.GetService,
-	listService services.ListService,
+	createService application.CreateService,
+	updateService application.UpdateService,
+	deleteService application.DeleteService,
+	getService application.GetService,
+	listService application.ListService,
 ) *Server {
 	return &Server{
 		createService: createService,

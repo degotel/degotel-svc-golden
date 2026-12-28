@@ -1,4 +1,4 @@
-package services
+package application
 
 import (
 	"vectorako-svc-golden/internal/domain/contracts"

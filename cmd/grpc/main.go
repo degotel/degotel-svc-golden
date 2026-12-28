@@ -12,7 +12,7 @@ import (
 
 	grpcgo "google.golang.org/grpc"
 
-	"vectorako-svc-golden/internal/domain/services"
+	"vectorako-svc-golden/internal/application"
 	infrastructuregrpc "vectorako-svc-golden/internal/infrastructure/grpc"
 	"vectorako-svc-golden/internal/infrastructure/persistence"
 )
@@ -56,11 +56,11 @@ func main() {
 		_ = repo.Close(shutdownCtx)
 	}()
 
-	createService := services.NewCreateService(repo)
-	updateService := services.NewUpdateService(repo)
-	deleteService := services.NewDeleteService(repo)
-	getService := services.NewGetService(repo)
-	listService := services.NewListService(repo)
+	createService := application.NewCreateService(repo)
+	updateService := application.NewUpdateService(repo)
+	deleteService := application.NewDeleteService(repo)
+	getService := application.NewGetService(repo)
+	listService := application.NewListService(repo)
 
 	listener, err := net.Listen("tcp", serverAddress)
 	if err != nil {
