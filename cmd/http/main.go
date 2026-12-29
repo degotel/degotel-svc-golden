@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
 	oteltrace "go.opentelemetry.io/otel/trace"
@@ -23,10 +24,16 @@ import (
 	"vectorako-svc-golden/internal/infrastructure/telemetry"
 )
 
+const serviceName = "vectorako-svc-golden"
+
 func main() {
 	serverAddress := os.Getenv("SERVER_ADDRESS")
 	if serverAddress == "" {
 		log.Fatal("SERVER_ADDRESS is required")
+	}
+
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -55,7 +62,7 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := shutdownMetrics(shutdownCtx); err != nil {
-			logger.ErrorContext(context.Background(), "shutdown metrics failed", "error", err)
+			logger.ErrorContext(shutdownCtx, "shutdown metrics failed", "error", err)
 		}
 	}()
 
@@ -64,7 +71,7 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := shutdownTracer(shutdownCtx); err != nil {
-			logger.ErrorContext(context.Background(), "shutdown tracer failed", "error", err)
+			logger.ErrorContext(shutdownCtx, "shutdown tracer failed", "error", err)
 		}
 	}()
 
@@ -96,7 +103,7 @@ func main() {
 	errCh := make(chan error, 1)
 	go func() {
 		log.Printf("http server listening on %s", serverAddress)
-		logger.InfoContext(ctx, "starting http server", "addr", serverAddress, "service", "vectorako-svc-golden")
+		logger.InfoContext(ctx, "starting http server", "addr", serverAddress, "service", serviceName)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}
@@ -119,11 +126,7 @@ func main() {
 }
 
 func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	tracer, err := telemetry.InitTracer(ctx, "vectorako-svc-golden")
+	tracer, err := telemetry.InitTracer(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry tracer: %v", err)
 	}
@@ -134,8 +137,11 @@ func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Cont
 func traceHTTP(next http.Handler, tracer contracts.Tracer) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
-		operation := r.Method + " " + r.URL.Path
-		ctx, span := tracer.Start(ctx, operation)
+		route := r.Pattern
+		if route == "" {
+			route = r.Method + " " + r.URL.Path
+		}
+		ctx, span := tracer.Start(ctx, route)
 		defer span.End()
 
 		rw := &statusResponseWriter{ResponseWriter: w, status: http.StatusOK}
@@ -150,11 +156,7 @@ func traceHTTP(next http.Handler, tracer contracts.Tracer) http.Handler {
 }
 
 func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	metrics, err := telemetry.InitMetrics(ctx, "vectorako-svc-golden")
+	metrics, err := telemetry.InitMetrics(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry metrics: %v", err)
 	}
@@ -187,6 +189,8 @@ func recordHTTPMetrics(next http.Handler, metrics contracts.Metrics) http.Handle
 		statusLabel := "ok"
 		if rw.status >= http.StatusInternalServerError {
 			statusLabel = "error"
+		} else if rw.status >= http.StatusBadRequest {
+			statusLabel = "client_error"
 		}
 
 		durationMs := float64(time.Since(start)) / float64(time.Millisecond)
@@ -195,11 +199,7 @@ func recordHTTPMetrics(next http.Handler, metrics contracts.Metrics) http.Handle
 }
 
 func initializeLogger(ctx context.Context) (contracts.Logger, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	telemetryLogger, shutdownLogs, err := telemetry.InitLogger(ctx, "vectorako-svc-golden")
+	telemetryLogger, shutdownLogs, err := telemetry.InitLogger(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry logs: %v", err)
 	}
@@ -270,14 +270,29 @@ func writeErr(w http.ResponseWriter, err error) {
 	writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 }
 
+func recordSpanErrorIfInternal(span oteltrace.Span, err error) {
+	if !errors.Is(err, persistence.ErrNotFound) {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+	}
+}
+
 func handleCreate(svc application.CreateService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		_, span := otel.Tracer(serviceName).Start(r.Context(), "faq.create")
+		defer span.End()
+
 		var req faqPayload
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json body"})
 			return
 		}
+		if req.Id != "" {
+			span.SetAttributes(attribute.String("faq.id", req.Id))
+		}
+
 		if err := svc.Do(req.Id, req.Slug, req.Description, req.Tags); err != nil {
+			recordSpanErrorIfInternal(span, err)
 			writeErr(w, err)
 			return
 		}
@@ -287,13 +302,19 @@ func handleCreate(svc application.CreateService) http.HandlerFunc {
 
 func handleGet(svc application.GetService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		_, span := otel.Tracer(serviceName).Start(r.Context(), "faq.get")
+		defer span.End()
+
 		id := r.PathValue("id")
 		if id == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
 			return
 		}
+		span.SetAttributes(attribute.String("faq.id", id))
+
 		faq, err := svc.Do(id)
 		if err != nil {
+			recordSpanErrorIfInternal(span, err)
 			writeErr(w, err)
 			return
 		}
@@ -303,8 +324,13 @@ func handleGet(svc application.GetService) http.HandlerFunc {
 
 func handleList(svc application.ListService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		_, span := otel.Tracer(serviceName).Start(r.Context(), "faq.list")
+		defer span.End()
+
 		items, err := svc.Do()
 		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
@@ -318,22 +344,29 @@ func handleList(svc application.ListService) http.HandlerFunc {
 
 func handleUpdate(updateSvc application.UpdateService, getSvc application.GetService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		_, span := otel.Tracer(serviceName).Start(r.Context(), "faq.update")
+		defer span.End()
+
 		id := r.PathValue("id")
 		if id == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
 			return
 		}
+		span.SetAttributes(attribute.String("faq.id", id))
+
 		var req faqPayload
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json body"})
 			return
 		}
 		if err := updateSvc.Do(id, req.Slug, req.Description, req.Tags); err != nil {
+			recordSpanErrorIfInternal(span, err)
 			writeErr(w, err)
 			return
 		}
 		faq, err := getSvc.Do(id)
 		if err != nil {
+			recordSpanErrorIfInternal(span, err)
 			writeJSON(w, http.StatusOK, map[string]string{"id": id})
 			return
 		}
@@ -343,12 +376,18 @@ func handleUpdate(updateSvc application.UpdateService, getSvc application.GetSer
 
 func handleDelete(svc application.DeleteService) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		_, span := otel.Tracer(serviceName).Start(r.Context(), "faq.delete")
+		defer span.End()
+
 		id := r.PathValue("id")
 		if id == "" {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id is required"})
 			return
 		}
+		span.SetAttributes(attribute.String("faq.id", id))
+
 		if err := svc.Do(id); err != nil {
+			recordSpanErrorIfInternal(span, err)
 			writeErr(w, err)
 			return
 		}

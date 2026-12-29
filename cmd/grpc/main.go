@@ -25,10 +25,16 @@ import (
 	"vectorako-svc-golden/internal/infrastructure/telemetry"
 )
 
+const serviceName = "vectorako-svc-golden"
+
 func main() {
 	serverAddress := os.Getenv("SERVER_ADDRESS")
 	if serverAddress == "" {
 		log.Fatal("SERVER_ADDRESS is required")
+	}
+
+	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
+		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -57,7 +63,7 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := shutdownMetrics(shutdownCtx); err != nil {
-			logger.ErrorContext(context.Background(), "shutdown metrics failed", "error", err)
+			logger.ErrorContext(shutdownCtx, "shutdown metrics failed", "error", err)
 		}
 	}()
 
@@ -66,7 +72,7 @@ func main() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := shutdownTracer(shutdownCtx); err != nil {
-			logger.ErrorContext(context.Background(), "shutdown tracer failed", "error", err)
+			logger.ErrorContext(shutdownCtx, "shutdown tracer failed", "error", err)
 		}
 	}()
 
@@ -98,14 +104,25 @@ func main() {
 	errCh := make(chan error, 1)
 	go func() {
 		log.Printf("grpc server listening on %s", serverAddress)
-		logger.InfoContext(ctx, "starting grpc server", "addr", serverAddress, "service", "vectorako-svc-golden")
+		logger.InfoContext(ctx, "starting grpc server", "addr", serverAddress, "service", serviceName)
 		errCh <- server.Serve(listener)
 	}()
 
 	select {
 	case <-ctx.Done():
 		log.Printf("shutting down grpc server...")
-		server.GracefulStop()
+		stopped := make(chan struct{})
+		go func() {
+			server.GracefulStop()
+			close(stopped)
+		}()
+
+		select {
+		case <-stopped:
+		case <-time.After(10 * time.Second):
+			server.Stop()
+		}
+
 		if err := <-errCh; err != nil && !errors.Is(err, grpcgo.ErrServerStopped) {
 			log.Fatalf("grpc server error: %v", err)
 		}
@@ -138,6 +155,36 @@ func (mc metadataCarrier) Keys() []string {
 	return keys
 }
 
+func isServerGRPCError(err error) bool {
+	if err == nil {
+		return false
+	}
+	switch status.Code(err) {
+	case codes.OK,
+		codes.InvalidArgument,
+		codes.NotFound,
+		codes.AlreadyExists,
+		codes.PermissionDenied,
+		codes.Unauthenticated,
+		codes.FailedPrecondition,
+		codes.OutOfRange,
+		codes.Canceled:
+		return false
+	default:
+		return true
+	}
+}
+
+func classifyGRPCStatus(err error) string {
+	if err == nil || status.Code(err) == codes.OK {
+		return "ok"
+	}
+	if isServerGRPCError(err) {
+		return "error"
+	}
+	return "client_error"
+}
+
 func traceGRPC(tracer contracts.Tracer) grpcgo.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
@@ -146,14 +193,14 @@ func traceGRPC(tracer contracts.Tracer) grpcgo.UnaryServerInterceptor {
 		handler grpcgo.UnaryHandler,
 	) (any, error) {
 		if md, ok := metadata.FromIncomingContext(ctx); ok {
-			ctx = otel.GetTextMapPropagator().Extract(ctx, metadataCarrier(md))
+			ctx = otel.GetTextMapPropagator().Extract(ctx, metadataCarrier(md.Copy()))
 		}
 
 		ctx, span := tracer.Start(ctx, info.FullMethod)
 		defer span.End()
 
 		resp, err := handler(ctx, req)
-		if err != nil && status.Code(err) != codes.OK {
+		if isServerGRPCError(err) {
 			span.RecordError(err)
 			if otelSpan := oteltrace.SpanFromContext(ctx); otelSpan.SpanContext().IsValid() {
 				otelSpan.SetStatus(otelcodes.Error, err.Error())
@@ -174,11 +221,7 @@ func recordGRPCMetrics(metrics contracts.Metrics) grpcgo.UnaryServerInterceptor 
 		start := time.Now()
 		resp, err := handler(ctx, req)
 
-		statusLabel := "ok"
-		if err != nil && status.Code(err) != codes.OK {
-			statusLabel = "error"
-		}
-
+		statusLabel := classifyGRPCStatus(err)
 		durationMs := float64(time.Since(start)) / float64(time.Millisecond)
 		metrics.RecordRequest(ctx, "grpc", info.FullMethod, statusLabel, durationMs)
 		return resp, err
@@ -186,11 +229,7 @@ func recordGRPCMetrics(metrics contracts.Metrics) grpcgo.UnaryServerInterceptor 
 }
 
 func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	tracer, err := telemetry.InitTracer(ctx, "vectorako-svc-golden")
+	tracer, err := telemetry.InitTracer(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry tracer: %v", err)
 	}
@@ -199,11 +238,7 @@ func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Cont
 }
 
 func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	metrics, err := telemetry.InitMetrics(ctx, "vectorako-svc-golden")
+	metrics, err := telemetry.InitMetrics(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry metrics: %v", err)
 	}
@@ -212,11 +247,7 @@ func initializeMetrics(ctx context.Context) (contracts.Metrics, func(context.Con
 }
 
 func initializeLogger(ctx context.Context) (contracts.Logger, func(context.Context) error) {
-	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		log.Fatal("OTEL_EXPORTER_OTLP_ENDPOINT is required")
-	}
-
-	telemetryLogger, shutdownLogs, err := telemetry.InitLogger(ctx, "vectorako-svc-golden")
+	telemetryLogger, shutdownLogs, err := telemetry.InitLogger(ctx, serviceName)
 	if err != nil {
 		log.Fatalf("init telemetry logs: %v", err)
 	}
