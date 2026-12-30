@@ -143,8 +143,8 @@ func cloneRepository(source, destination, service, singular, plural string) erro
 		{old: "Faq", new: singular},
 		{old: "faqs", new: strings.ToLower(plural)},
 		{old: "faq", new: strings.ToLower(singular)},
-		{old: "vectorako-svc-golden", new: service},
-		{old: "vectorako_svc_golden", new: strings.ReplaceAll(service, "-", "_")},
+		{old: "degotel-svc-golden", new: service},
+		{old: "degotel_svc_golden", new: strings.ReplaceAll(service, "-", "_")},
 	}
 
 	// #nosec G703 -- source is validated above and every walked path is constrained to that root.

@@ -2,10 +2,10 @@ package application_test
 
 import (
 	"testing"
-	"vectorako-svc-golden/internal/application"
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/types"
-	"vectorako-svc-golden/internal/tests"
+	"degotel-svc-golden/internal/application"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/tests"
 
 	"github.com/stretchr/testify/assert"
 )

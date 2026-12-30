@@ -15,7 +15,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace"
 
-	"vectorako-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/contracts"
 )
 
 type Tracer struct {

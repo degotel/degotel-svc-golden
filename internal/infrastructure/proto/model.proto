@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package vectorako.svc.golden.v1;
+package degotel.svc.golden.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "vectorako-svc-golden/internal/infrastructure/grpc/pb;pb";
+option go_package = "degotel-svc-golden/internal/infrastructure/grpc/pb;pb";
 
 message Faq {
   string id = 1;

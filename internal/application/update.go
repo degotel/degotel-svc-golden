@@ -3,8 +3,8 @@ package application
 import (
 	"errors"
 	"strings"
-	"vectorako-svc-golden/internal/domain/contracts"
-	"vectorako-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/types"
 )
 
 type UpdateService struct {

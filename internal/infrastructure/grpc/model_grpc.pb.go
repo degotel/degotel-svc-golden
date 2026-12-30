@@ -19,11 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FaqService_Create_FullMethodName = "/vectorako.svc.golden.v1.FaqService/Create"
-	FaqService_Update_FullMethodName = "/vectorako.svc.golden.v1.FaqService/Update"
-	FaqService_Delete_FullMethodName = "/vectorako.svc.golden.v1.FaqService/Delete"
-	FaqService_Get_FullMethodName    = "/vectorako.svc.golden.v1.FaqService/Get"
-	FaqService_List_FullMethodName   = "/vectorako.svc.golden.v1.FaqService/List"
+	FaqService_Create_FullMethodName = "/degotel.svc.golden.v1.FaqService/Create"
+	FaqService_Update_FullMethodName = "/degotel.svc.golden.v1.FaqService/Update"
+	FaqService_Delete_FullMethodName = "/degotel.svc.golden.v1.FaqService/Delete"
+	FaqService_Get_FullMethodName    = "/degotel.svc.golden.v1.FaqService/Get"
+	FaqService_List_FullMethodName   = "/degotel.svc.golden.v1.FaqService/List"
 )
 
 // FaqServiceClient is the client API for FaqService service.
@@ -244,7 +244,7 @@ func _FaqService_List_Handler(srv interface{}, ctx context.Context, dec func(int
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var FaqService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "vectorako.svc.golden.v1.FaqService",
+	ServiceName: "degotel.svc.golden.v1.FaqService",
 	HandlerType: (*FaqServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

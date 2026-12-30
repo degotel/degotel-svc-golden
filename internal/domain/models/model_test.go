@@ -3,7 +3,7 @@ package models_test
 import (
 	"testing"
 	"time"
-	"vectorako-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/models"
 
 	"github.com/stretchr/testify/assert"
 )

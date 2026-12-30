@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"vectorako-svc-golden/internal/domain/helpers"
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/types"
-	"vectorako-svc-golden/internal/infrastructure/persistence"
-	"vectorako-svc-golden/internal/tests"
+	"degotel-svc-golden/internal/domain/helpers"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/infrastructure/persistence"
+	"degotel-svc-golden/internal/tests"
 )
 
 func TestPersistenceCRUD(t *testing.T) {

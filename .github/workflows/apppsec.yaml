@@ -8,22 +8,22 @@ jobs:
   appsec:
     runs-on: ubuntu-latest
     env:
-      DATABASE_DSN: mongodb://vectorako_svc_golden:vectorako_svc_golden@localhost:27017/vectorako_svc_golden?authSource=admin
-      MONGODB_URI: mongodb://vectorako_svc_golden:vectorako_svc_golden@localhost:27017/vectorako_svc_golden?authSource=admin
-      DATABASE_NAME: vectorako_svc_golden
+      DATABASE_DSN: mongodb://degotel_svc_golden:degotel_svc_golden@localhost:27017/degotel_svc_golden?authSource=admin
+      MONGODB_URI: mongodb://degotel_svc_golden:degotel_svc_golden@localhost:27017/degotel_svc_golden?authSource=admin
+      DATABASE_NAME: degotel_svc_golden
       DATABASE_COLLECTION: faqs
 
     services:
       mongo:
         image: mongo:8
         env:
-          MONGO_INITDB_ROOT_USERNAME: vectorako_svc_golden
-          MONGO_INITDB_ROOT_PASSWORD: vectorako_svc_golden
-          MONGO_INITDB_DATABASE: vectorako_svc_golden
+          MONGO_INITDB_ROOT_USERNAME: degotel_svc_golden
+          MONGO_INITDB_ROOT_PASSWORD: degotel_svc_golden
+          MONGO_INITDB_DATABASE: degotel_svc_golden
         ports:
           - 27017:27017
         options: >-
-          --health-cmd "mongosh --quiet -u vectorako_svc_golden -p vectorako_svc_golden --authenticationDatabase admin --eval 'db.adminCommand(\"ping\")'"
+          --health-cmd "mongosh --quiet -u degotel_svc_golden -p degotel_svc_golden --authenticationDatabase admin --eval 'db.adminCommand(\"ping\")'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5

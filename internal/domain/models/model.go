@@ -2,7 +2,7 @@ package models
 
 import (
 	"time"
-	"vectorako-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/domain/types"
 )
 
 type Faq struct {

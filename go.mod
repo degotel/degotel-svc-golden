@@ -1,4 +1,4 @@
-module vectorako-svc-golden
+module degotel-svc-golden
 
 go 1.27.5
 

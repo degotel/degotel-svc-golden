@@ -14,24 +14,37 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/resource"
+	oteltrace "go.opentelemetry.io/otel/trace"
 
-	"vectorako-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/contracts"
 )
 
 type SlogAdapter struct {
 	logger *slog.Logger
 }
 
+func withTraceContext(ctx context.Context, attrs []any) []any {
+	spanContext := oteltrace.SpanContextFromContext(ctx)
+	if !spanContext.IsValid() {
+		return attrs
+	}
+
+	return append(attrs,
+		"trace_id", spanContext.TraceID().String(),
+		"span_id", spanContext.SpanID().String(),
+	)
+}
+
 func (a *SlogAdapter) InfoContext(ctx context.Context, msg string, attrs ...any) {
-	a.logger.InfoContext(ctx, msg, attrs...)
+	a.logger.InfoContext(ctx, msg, withTraceContext(ctx, attrs)...)
 }
 
 func (a *SlogAdapter) WarnContext(ctx context.Context, msg string, attrs ...any) {
-	a.logger.WarnContext(ctx, msg, attrs...)
+	a.logger.WarnContext(ctx, msg, withTraceContext(ctx, attrs)...)
 }
 
 func (a *SlogAdapter) ErrorContext(ctx context.Context, msg string, attrs ...any) {
-	a.logger.ErrorContext(ctx, msg, attrs...)
+	a.logger.ErrorContext(ctx, msg, withTraceContext(ctx, attrs)...)
 }
 
 func InitLogger(ctx context.Context, serviceName string) (contracts.Logger, func(context.Context) error, error) {

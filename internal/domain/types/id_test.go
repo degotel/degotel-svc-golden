@@ -2,7 +2,7 @@ package types_test
 
 import (
 	"testing"
-	"vectorako-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/domain/types"
 
 	"github.com/stretchr/testify/assert"
 )

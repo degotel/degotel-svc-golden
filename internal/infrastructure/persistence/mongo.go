@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"time"
-	"vectorako-svc-golden/internal/domain/contracts"
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/types"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"

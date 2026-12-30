@@ -14,7 +14,7 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 
-	"vectorako-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/contracts"
 )
 
 type Metrics struct {
@@ -64,8 +64,8 @@ func InitMetrics(ctx context.Context, serviceName string) (*Metrics, error) {
 	meter := provider.Meter(serviceName)
 
 	requestsTotal, err := meter.Int64Counter(
-		"vectorako_svc_golden_requests_total",
-		metric.WithDescription("Total de peticiones procesadas por vectorako-svc-golden"),
+		"degotel_svc_golden_requests_total",
+		metric.WithDescription("Total de peticiones procesadas por degotel-svc-golden"),
 	)
 	if err != nil {
 		_ = provider.Shutdown(context.Background())
@@ -73,7 +73,7 @@ func InitMetrics(ctx context.Context, serviceName string) (*Metrics, error) {
 	}
 
 	requestDuration, err := meter.Float64Histogram(
-		"vectorako_svc_golden_request_duration_ms",
+		"degotel_svc_golden_request_duration_ms",
 		metric.WithDescription("Duracion de peticiones en milisegundos"),
 		metric.WithUnit("ms"),
 	)

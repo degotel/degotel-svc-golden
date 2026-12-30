@@ -590,7 +590,7 @@ var File_model_proto protoreflect.FileDescriptor
 
 const file_model_proto_rawDesc = "" +
 	"\n" +
-	"\vmodel.proto\x12\x17vectorako.svc.golden.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x01\n" +
+	"\vmodel.proto\x12\x17degotel.svc.golden.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x01\n" +
 	"\x03Faq\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12 \n" +
@@ -606,14 +606,14 @@ const file_model_proto_rawDesc = "" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
 	"\x04tags\x18\x04 \x01(\tR\x04tags\"C\n" +
 	"\x11CreateFaqResponse\x12.\n" +
-	"\x03faq\x18\x01 \x01(\v2\x1c.vectorako.svc.golden.v1.FaqR\x03faq\"l\n" +
+	"\x03faq\x18\x01 \x01(\v2\x1c.degotel.svc.golden.v1.FaqR\x03faq\"l\n" +
 	"\x10UpdateFaqRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
 	"\x04tags\x18\x04 \x01(\tR\x04tags\"C\n" +
 	"\x11UpdateFaqResponse\x12.\n" +
-	"\x03faq\x18\x01 \x01(\v2\x1c.vectorako.svc.golden.v1.FaqR\x03faq\"\"\n" +
+	"\x03faq\x18\x01 \x01(\v2\x1c.degotel.svc.golden.v1.FaqR\x03faq\"\"\n" +
 	"\x10DeleteFaqRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"-\n" +
 	"\x11DeleteFaqResponse\x12\x18\n" +
@@ -621,17 +621,17 @@ const file_model_proto_rawDesc = "" +
 	"\rGetFaqRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"@\n" +
 	"\x0eGetFaqResponse\x12.\n" +
-	"\x03faq\x18\x01 \x01(\v2\x1c.vectorako.svc.golden.v1.FaqR\x03faq\"\x11\n" +
+	"\x03faq\x18\x01 \x01(\v2\x1c.degotel.svc.golden.v1.FaqR\x03faq\"\x11\n" +
 	"\x0fListFaqsRequest\"D\n" +
 	"\x10ListFaqsResponse\x120\n" +
-	"\x04faqs\x18\x01 \x03(\v2\x1c.vectorako.svc.golden.v1.FaqR\x04faqs2\xe4\x03\n" +
+	"\x04faqs\x18\x01 \x03(\v2\x1c.degotel.svc.golden.v1.FaqR\x04faqs2\xe4\x03\n" +
 	"\n" +
 	"FaqService\x12_\n" +
-	"\x06Create\x12).vectorako.svc.golden.v1.CreateFaqRequest\x1a*.vectorako.svc.golden.v1.CreateFaqResponse\x12_\n" +
-	"\x06Update\x12).vectorako.svc.golden.v1.UpdateFaqRequest\x1a*.vectorako.svc.golden.v1.UpdateFaqResponse\x12_\n" +
-	"\x06Delete\x12).vectorako.svc.golden.v1.DeleteFaqRequest\x1a*.vectorako.svc.golden.v1.DeleteFaqResponse\x12V\n" +
-	"\x03Get\x12&.vectorako.svc.golden.v1.GetFaqRequest\x1a'.vectorako.svc.golden.v1.GetFaqResponse\x12[\n" +
-	"\x04List\x12(.vectorako.svc.golden.v1.ListFaqsRequest\x1a).vectorako.svc.golden.v1.ListFaqsResponseB9Z7vectorako-svc-golden/internal/infrastructure/grpc/pb;pbb\x06proto3"
+	"\x06Create\x12).degotel.svc.golden.v1.CreateFaqRequest\x1a*.degotel.svc.golden.v1.CreateFaqResponse\x12_\n" +
+	"\x06Update\x12).degotel.svc.golden.v1.UpdateFaqRequest\x1a*.degotel.svc.golden.v1.UpdateFaqResponse\x12_\n" +
+	"\x06Delete\x12).degotel.svc.golden.v1.DeleteFaqRequest\x1a*.degotel.svc.golden.v1.DeleteFaqResponse\x12V\n" +
+	"\x03Get\x12&.degotel.svc.golden.v1.GetFaqRequest\x1a'.degotel.svc.golden.v1.GetFaqResponse\x12[\n" +
+	"\x04List\x12(.degotel.svc.golden.v1.ListFaqsRequest\x1a).degotel.svc.golden.v1.ListFaqsResponseB9Z7degotel-svc-golden/internal/infrastructure/grpc/pb;pbb\x06proto3"
 
 var (
 	file_model_proto_rawDescOnce sync.Once
@@ -647,36 +647,36 @@ func file_model_proto_rawDescGZIP() []byte {
 
 var file_model_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_model_proto_goTypes = []any{
-	(*Faq)(nil),                   // 0: vectorako.svc.golden.v1.Faq
-	(*CreateFaqRequest)(nil),      // 1: vectorako.svc.golden.v1.CreateFaqRequest
-	(*CreateFaqResponse)(nil),     // 2: vectorako.svc.golden.v1.CreateFaqResponse
-	(*UpdateFaqRequest)(nil),      // 3: vectorako.svc.golden.v1.UpdateFaqRequest
-	(*UpdateFaqResponse)(nil),     // 4: vectorako.svc.golden.v1.UpdateFaqResponse
-	(*DeleteFaqRequest)(nil),      // 5: vectorako.svc.golden.v1.DeleteFaqRequest
-	(*DeleteFaqResponse)(nil),     // 6: vectorako.svc.golden.v1.DeleteFaqResponse
-	(*GetFaqRequest)(nil),         // 7: vectorako.svc.golden.v1.GetFaqRequest
-	(*GetFaqResponse)(nil),        // 8: vectorako.svc.golden.v1.GetFaqResponse
-	(*ListFaqsRequest)(nil),       // 9: vectorako.svc.golden.v1.ListFaqsRequest
-	(*ListFaqsResponse)(nil),      // 10: vectorako.svc.golden.v1.ListFaqsResponse
+	(*Faq)(nil),                   // 0: degotel.svc.golden.v1.Faq
+	(*CreateFaqRequest)(nil),      // 1: degotel.svc.golden.v1.CreateFaqRequest
+	(*CreateFaqResponse)(nil),     // 2: degotel.svc.golden.v1.CreateFaqResponse
+	(*UpdateFaqRequest)(nil),      // 3: degotel.svc.golden.v1.UpdateFaqRequest
+	(*UpdateFaqResponse)(nil),     // 4: degotel.svc.golden.v1.UpdateFaqResponse
+	(*DeleteFaqRequest)(nil),      // 5: degotel.svc.golden.v1.DeleteFaqRequest
+	(*DeleteFaqResponse)(nil),     // 6: degotel.svc.golden.v1.DeleteFaqResponse
+	(*GetFaqRequest)(nil),         // 7: degotel.svc.golden.v1.GetFaqRequest
+	(*GetFaqResponse)(nil),        // 8: degotel.svc.golden.v1.GetFaqResponse
+	(*ListFaqsRequest)(nil),       // 9: degotel.svc.golden.v1.ListFaqsRequest
+	(*ListFaqsResponse)(nil),      // 10: degotel.svc.golden.v1.ListFaqsResponse
 	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
 }
 var file_model_proto_depIdxs = []int32{
-	11, // 0: vectorako.svc.golden.v1.Faq.created_at:type_name -> google.protobuf.Timestamp
-	11, // 1: vectorako.svc.golden.v1.Faq.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: vectorako.svc.golden.v1.CreateFaqResponse.faq:type_name -> vectorako.svc.golden.v1.Faq
-	0,  // 3: vectorako.svc.golden.v1.UpdateFaqResponse.faq:type_name -> vectorako.svc.golden.v1.Faq
-	0,  // 4: vectorako.svc.golden.v1.GetFaqResponse.faq:type_name -> vectorako.svc.golden.v1.Faq
-	0,  // 5: vectorako.svc.golden.v1.ListFaqsResponse.faqs:type_name -> vectorako.svc.golden.v1.Faq
-	1,  // 6: vectorako.svc.golden.v1.FaqService.Create:input_type -> vectorako.svc.golden.v1.CreateFaqRequest
-	3,  // 7: vectorako.svc.golden.v1.FaqService.Update:input_type -> vectorako.svc.golden.v1.UpdateFaqRequest
-	5,  // 8: vectorako.svc.golden.v1.FaqService.Delete:input_type -> vectorako.svc.golden.v1.DeleteFaqRequest
-	7,  // 9: vectorako.svc.golden.v1.FaqService.Get:input_type -> vectorako.svc.golden.v1.GetFaqRequest
-	9,  // 10: vectorako.svc.golden.v1.FaqService.List:input_type -> vectorako.svc.golden.v1.ListFaqsRequest
-	2,  // 11: vectorako.svc.golden.v1.FaqService.Create:output_type -> vectorako.svc.golden.v1.CreateFaqResponse
-	4,  // 12: vectorako.svc.golden.v1.FaqService.Update:output_type -> vectorako.svc.golden.v1.UpdateFaqResponse
-	6,  // 13: vectorako.svc.golden.v1.FaqService.Delete:output_type -> vectorako.svc.golden.v1.DeleteFaqResponse
-	8,  // 14: vectorako.svc.golden.v1.FaqService.Get:output_type -> vectorako.svc.golden.v1.GetFaqResponse
-	10, // 15: vectorako.svc.golden.v1.FaqService.List:output_type -> vectorako.svc.golden.v1.ListFaqsResponse
+	11, // 0: degotel.svc.golden.v1.Faq.created_at:type_name -> google.protobuf.Timestamp
+	11, // 1: degotel.svc.golden.v1.Faq.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: degotel.svc.golden.v1.CreateFaqResponse.faq:type_name -> degotel.svc.golden.v1.Faq
+	0,  // 3: degotel.svc.golden.v1.UpdateFaqResponse.faq:type_name -> degotel.svc.golden.v1.Faq
+	0,  // 4: degotel.svc.golden.v1.GetFaqResponse.faq:type_name -> degotel.svc.golden.v1.Faq
+	0,  // 5: degotel.svc.golden.v1.ListFaqsResponse.faqs:type_name -> degotel.svc.golden.v1.Faq
+	1,  // 6: degotel.svc.golden.v1.FaqService.Create:input_type -> degotel.svc.golden.v1.CreateFaqRequest
+	3,  // 7: degotel.svc.golden.v1.FaqService.Update:input_type -> degotel.svc.golden.v1.UpdateFaqRequest
+	5,  // 8: degotel.svc.golden.v1.FaqService.Delete:input_type -> degotel.svc.golden.v1.DeleteFaqRequest
+	7,  // 9: degotel.svc.golden.v1.FaqService.Get:input_type -> degotel.svc.golden.v1.GetFaqRequest
+	9,  // 10: degotel.svc.golden.v1.FaqService.List:input_type -> degotel.svc.golden.v1.ListFaqsRequest
+	2,  // 11: degotel.svc.golden.v1.FaqService.Create:output_type -> degotel.svc.golden.v1.CreateFaqResponse
+	4,  // 12: degotel.svc.golden.v1.FaqService.Update:output_type -> degotel.svc.golden.v1.UpdateFaqResponse
+	6,  // 13: degotel.svc.golden.v1.FaqService.Delete:output_type -> degotel.svc.golden.v1.DeleteFaqResponse
+	8,  // 14: degotel.svc.golden.v1.FaqService.Get:output_type -> degotel.svc.golden.v1.GetFaqResponse
+	10, // 15: degotel.svc.golden.v1.FaqService.List:output_type -> degotel.svc.golden.v1.ListFaqsResponse
 	11, // [11:16] is the sub-list for method output_type
 	6,  // [6:11] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name

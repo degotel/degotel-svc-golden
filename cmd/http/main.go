@@ -17,14 +17,14 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	oteltrace "go.opentelemetry.io/otel/trace"
 
-	"vectorako-svc-golden/internal/application"
-	"vectorako-svc-golden/internal/domain/contracts"
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/infrastructure/persistence"
-	"vectorako-svc-golden/internal/infrastructure/telemetry"
+	"degotel-svc-golden/internal/application"
+	"degotel-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/infrastructure/persistence"
+	"degotel-svc-golden/internal/infrastructure/telemetry"
 )
 
-const serviceName = "vectorako-svc-golden"
+const serviceName = "degotel-svc-golden"
 
 func main() {
 	serverAddress := os.Getenv("SERVER_ADDRESS")
@@ -92,7 +92,7 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/faqs/{id}", handleUpdate(updateSvc, getSvc))
 	mux.HandleFunc("DELETE /api/v1/faqs/{id}", handleDelete(deleteSvc))
 
-	handler := traceHTTP(recordHTTPMetrics(mux, metrics), tracer)
+	handler := traceHTTP(recordHTTPMetrics(mux, metrics), tracer, logger)
 
 	srv := &http.Server{
 		Addr:              serverAddress,
@@ -134,7 +134,7 @@ func initializeTracer(ctx context.Context) (*telemetry.Tracer, func(context.Cont
 	return tracer, tracer.Shutdown
 }
 
-func traceHTTP(next http.Handler, tracer contracts.Tracer) http.Handler {
+func traceHTTP(next http.Handler, tracer contracts.Tracer, logger contracts.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
 		route := r.Pattern
@@ -144,12 +144,23 @@ func traceHTTP(next http.Handler, tracer contracts.Tracer) http.Handler {
 		ctx, span := tracer.Start(ctx, route)
 		defer span.End()
 
+		spanContext := oteltrace.SpanContextFromContext(ctx)
+		if spanContext.IsValid() {
+			w.Header().Set("X-Trace-ID", spanContext.TraceID().String())
+		}
+
 		rw := &statusResponseWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rw, r.WithContext(ctx))
 
+		logger.InfoContext(ctx, "http request completed",
+			"method", r.Method,
+			"route", route,
+			"status", rw.status,
+		)
+
 		if rw.status >= http.StatusInternalServerError {
-			if otelSpan := oteltrace.SpanFromContext(ctx); otelSpan.SpanContext().IsValid() {
-				otelSpan.SetStatus(codes.Error, http.StatusText(rw.status))
+			if spanContext.IsValid() {
+				oteltrace.SpanFromContext(ctx).SetStatus(codes.Error, http.StatusText(rw.status))
 			}
 		}
 	})

@@ -1,6 +1,6 @@
 test:
-	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
-	DATABASE_NAME=vectorako_svc_golden \
+	DATABASE_DSN=mongodb://degotel_svc_golden:degotel_svc_golden@192.168.1.200:30017/degotel_svc_golden?authSource=degotel_svc_golden \
+	DATABASE_NAME=degotel_svc_golden \
 	DATABASE_COLLECTION=faqs \
 	go test -v --count=1 ./...
 
@@ -14,16 +14,16 @@ proto:
 	internal/infrastructure/proto/model.proto
 
 start-http:
-	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
-	DATABASE_NAME=vectorako_svc_golden \
+	DATABASE_DSN=mongodb://degotel_svc_golden:degotel_svc_golden@192.168.1.200:30017/degotel_svc_golden?authSource=degotel_svc_golden \
+	DATABASE_NAME=degotel_svc_golden \
 	DATABASE_COLLECTION=faqs \
 	SERVER_ADDRESS=:3000 \
 	OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 \
 	go run cmd/http/main.go
 
 start-grpc:
-	DATABASE_DSN=mongodb://vectorako_svc_golden:vectorako_svc_golden@192.168.1.200:30017/vectorako_svc_golden?authSource=vectorako_svc_golden \
-	DATABASE_NAME=vectorako_svc_golden \
+	DATABASE_DSN=mongodb://degotel_svc_golden:degotel_svc_golden@192.168.1.200:30017/degotel_svc_golden?authSource=degotel_svc_golden \
+	DATABASE_NAME=degotel_svc_golden \
 	DATABASE_COLLECTION=faqs \
 	SERVER_ADDRESS=:3000  \
 	OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 \

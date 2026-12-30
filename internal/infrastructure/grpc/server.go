@@ -8,9 +8,9 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"vectorako-svc-golden/internal/application"
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/infrastructure/persistence"
+	"degotel-svc-golden/internal/application"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/infrastructure/persistence"
 )
 
 type Server struct {

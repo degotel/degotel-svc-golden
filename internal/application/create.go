@@ -4,8 +4,8 @@ import (
 	"errors"
 	"strings"
 	"time"
-	"vectorako-svc-golden/internal/domain/contracts"
-	"vectorako-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/contracts"
+	"degotel-svc-golden/internal/domain/models"
 )
 
 type CreateService struct {

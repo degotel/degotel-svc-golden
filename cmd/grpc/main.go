@@ -18,14 +18,14 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"vectorako-svc-golden/internal/application"
-	"vectorako-svc-golden/internal/domain/contracts"
-	infrastructuregrpc "vectorako-svc-golden/internal/infrastructure/grpc"
-	"vectorako-svc-golden/internal/infrastructure/persistence"
-	"vectorako-svc-golden/internal/infrastructure/telemetry"
+	"degotel-svc-golden/internal/application"
+	"degotel-svc-golden/internal/domain/contracts"
+	infrastructuregrpc "degotel-svc-golden/internal/infrastructure/grpc"
+	"degotel-svc-golden/internal/infrastructure/persistence"
+	"degotel-svc-golden/internal/infrastructure/telemetry"
 )
 
-const serviceName = "vectorako-svc-golden"
+const serviceName = "degotel-svc-golden"
 
 func main() {
 	serverAddress := os.Getenv("SERVER_ADDRESS")
@@ -89,7 +89,7 @@ func main() {
 
 	server := grpcgo.NewServer(
 		grpcgo.ChainUnaryInterceptor(
-			traceGRPC(tracer),
+			traceGRPC(tracer, logger),
 			recordGRPCMetrics(metrics),
 		),
 	)
@@ -185,7 +185,7 @@ func classifyGRPCStatus(err error) string {
 	return "client_error"
 }
 
-func traceGRPC(tracer contracts.Tracer) grpcgo.UnaryServerInterceptor {
+func traceGRPC(tracer contracts.Tracer, logger contracts.Logger) grpcgo.UnaryServerInterceptor {
 	return func(
 		ctx context.Context,
 		req any,
@@ -199,11 +199,21 @@ func traceGRPC(tracer contracts.Tracer) grpcgo.UnaryServerInterceptor {
 		ctx, span := tracer.Start(ctx, info.FullMethod)
 		defer span.End()
 
+		spanContext := oteltrace.SpanContextFromContext(ctx)
+		if spanContext.IsValid() {
+			_ = grpcgo.SetHeader(ctx, metadata.Pairs("x-trace-id", spanContext.TraceID().String()))
+		}
+
 		resp, err := handler(ctx, req)
+		logger.InfoContext(ctx, "grpc request completed",
+			"method", info.FullMethod,
+			"status", status.Code(err).String(),
+		)
+
 		if isServerGRPCError(err) {
 			span.RecordError(err)
-			if otelSpan := oteltrace.SpanFromContext(ctx); otelSpan.SpanContext().IsValid() {
-				otelSpan.SetStatus(otelcodes.Error, err.Error())
+			if spanContext.IsValid() {
+				oteltrace.SpanFromContext(ctx).SetStatus(otelcodes.Error, err.Error())
 			}
 		}
 

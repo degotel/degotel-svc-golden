@@ -1,8 +1,8 @@
 package contracts
 
 import (
-	"vectorako-svc-golden/internal/domain/models"
-	"vectorako-svc-golden/internal/domain/types"
+	"degotel-svc-golden/internal/domain/models"
+	"degotel-svc-golden/internal/domain/types"
 )
 
 type Persistence interface {
